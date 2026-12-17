@@ -5,8 +5,8 @@
 <h1 align="center">Muse2API</h1>
 
 <p align="center">
-  <b>把 Muse 的对话、图片和视频能力，接成一套 OpenAI 兼容 API</b><br>
-  自托管 · 多账号轮换 · 纯协议（Noise + protobuf）· 带一个能干活的 Web 后台
+  <b>Turn Muse chat, image and video into an OpenAI-compatible API</b><br>
+  Self-hosted · multi-account rotation · pure protocol (Noise + protobuf) · with a working web console
 </p>
 
 <p align="center">
@@ -16,52 +16,52 @@
   <img alt="Deploy" src="https://img.shields.io/badge/Deploy-Docker%20%7C%20Binary-2496ED?style=flat-square">
 </p>
 
----
-
 <p align="center">
-  <b>中文</b> · <a href="README.en.md">English</a>
+  <b>English</b> · <a href="README.zh-CN.md">中文</a>
 </p>
 
+---
+
 > [!IMPORTANT]
-> 先把话说在前面：这是给**自己的 Muse 账号**用的自托管工具，不是 Muse 官方，也不是卖号、卖额度的项目。
+> Up front: this is a self-hosted tool for your **own Muse account**. It is not official Muse, and it is not a shop for accounts or quota.
 >
-> 你得有一个已经登录的 Muse 账号，Cookie 从自己的浏览器里导进来。项目不提供账号，也不碰登录、验证码和上游限流。上游风控、账号封禁这类风险，得你自己承担。
+> You need a Muse account that is already logged in, and you import its cookies from your own browser. The project does not provide accounts and does not touch login, captchas or upstream rate limits. Upstream risk control and account bans are your own risk to carry.
 
-## 👋 这玩意儿是干什么的
+## 👋 What this thing is
 
-一句话：它不是 Muse 官方 API，而是一个自己托管的小网关。后端用 Go，后台用 React。生成走**纯协议**：直接和 Muse 的 Noise 加密 WebSocket + protobuf 网关对话，不需要浏览器、也不依赖页面结构。对外给你一套 `/v1` 接口，现成的 OpenAI 客户端、脚本或者自己的小工具改个 Base URL 就能接。
+One sentence: this is not the official Muse API, it is a small gateway you host yourself. Backend in Go, console in React. Generation goes over the **pure protocol**: it talks directly to Muse's Noise-encrypted WebSocket + protobuf gateway, no browser and no dependence on page structure. Externally it exposes a `/v1` surface, so any OpenAI client, script or little tool of yours only needs a new base URL.
 
-## 🧩 它现在能做什么
+## 🧩 What it can do right now
 
-| 能力 | 现在的情况 |
+| Capability | Current state |
 |---|---|
-| 💬 **对话** | `/v1/chat/completions`、`/v1/responses`，普通返回和逐字 SSE 都支持。Responses 支持文本。 |
-| 🎨 **图片** | 文生图、参考图编辑；同步接口和异步任务都能用。支持最多 4 张有序参考图（协议内联上传）。 |
-| 🎬 **视频** | 一次生成一个片段，大约 10 秒、720p；任务里会记录实际时长和分辨率。支持 `images` 多图参考，第一张作为主要起始画面。 |
-| 🔁 **账号池** | 多个账号轮着用，每个账号独立 VM 连接、独立会话；单账号限制并发，任务排队有上限；导入后自动检测会话、刷新额度，之后定时保活刷新 Cookie。 |
-| 🧷 **幂等** | 图片和视频任务认 `Idempotency-Key`，客户端重试不会重复提交上游。 |
-| 🖥️ **Web 后台** | 账号、任务、媒体、API 调试台、模型能力、设置、日志都有，React + TypeScript 写的。 |
-| 🔐 **登录与凭据** | 管理员用户名/密码进后台，和 API Key 分开。账号 Cookie 用 AES-256-GCM 加密存。 |
-| 👁️ **API Key 保护** | 默认打码，想看完整的要再输一次管理员密码；30 秒后自动隐藏，能复制，查看和拒绝都会写审计日志。 |
-| 🧩 **浏览器扩展** | Chrome / Edge 的 MV3 扩展，能把 Cookie Header 导成文本、JSON 或批量导入行。 |
-| 📁 **媒体文件** | 落盘保存，默认要 Bearer 或管理员会话才能访问。 |
-| 📦 **部署** | Docker Compose、源码 + systemd 都行，备份恢复脚本也带了。 |
+| 💬 **Chat** | `/v1/chat/completions`, `/v1/responses`, plain responses and token-by-token SSE. Responses supports text. |
+| 🎨 **Images** | Text-to-image and reference-image editing; both the synchronous endpoint and async tasks work. Up to 4 ordered reference images (uploaded inline over the protocol). |
+| 🎬 **Video** | One clip per generation, roughly 10 seconds at 720p; the task records the actual duration and resolution. Supports multi-image reference via `images`, where the first image is the main start frame. |
+| 🔁 **Account pool** | Accounts are rotated; each one has its own VM connection and session; per-account concurrency is capped and the queue is bounded; after import the session is checked and quota refreshed automatically, then cookies are kept alive on a timer. |
+| 🧷 **Idempotency** | Image and video tasks honour `Idempotency-Key`, so client retries do not submit twice upstream. |
+| 🖥️ **Web console** | Accounts, tasks, media, an API playground, model capabilities, settings and logs — written in React + TypeScript. |
+| 🔐 **Login and credentials** | Admin username/password for the console, separate from the API key. Account cookies are stored encrypted with AES-256-GCM. |
+| 👁️ **API key protection** | Masked by default; revealing the full value asks for the admin password again, auto-hides after 30 seconds, can be copied, and both reveal and refusal are written to the audit log. |
+| 🧩 **Browser extension** | Chrome / Edge MV3 extension that exports the cookie header as text, JSON, or batch-import lines. |
+| 📁 **Media files** | Written to disk, served only with a Bearer token or an admin session by default. |
+| 📦 **Deployment** | Docker Compose, source + systemd, plus backup and restore scripts. |
 
-## 🖥️ 后台长什么样
+## 🖥️ What the console looks like
 
-![控制台界面预览：登录、浅色总览与深色任务中心](docs/screenshots/ui-preview.gif)
+![Console preview: login, light overview and dark task center](docs/screenshots/ui-preview.gif)
 
-## 🚀 跑起来
+## 🚀 Getting it running
 
-两种路子，挑一种就行。不管哪种，都先准备一个已经登录 Muse 的账号。
+Two paths, pick one. Either way, start with an account that is already logged in to Muse.
 
-### 先看环境
+### Requirements first
 
-- **Docker**：Linux、Docker Engine 24+、Docker Compose v2。
-- **源码**：Go 1.24+、Node 24+，最好有 `make`；没有就手动敲构建命令。Node 只在构建前端时用。
-- 不需要 Chromium/Chrome：生成走上游 Noise WebSocket，Docker 镜像也不再安装浏览器。
+- **Docker**: Linux, Docker Engine 24+, Docker Compose v2.
+- **Source**: Go 1.24+, Node 24+, ideally `make`; without it, type the build commands by hand. Node is only needed to build the frontend.
+- No Chromium/Chrome required: generation uses the upstream Noise WebSocket, and the Docker image no longer installs a browser.
 
-### 先把代码放 /opt
+### Put the code in /opt first
 
 ```bash
 sudo mkdir -p /opt/muse2api
@@ -70,42 +70,42 @@ git clone <repo-url> /opt/muse2api
 cd /opt/muse2api
 ```
 
-下面默认项目就在 `/opt/muse2api`。
+Everything below assumes the project lives in `/opt/muse2api`.
 
-### 方式一：Docker Compose
+### Option 1: Docker Compose
 
 ```bash
 cp .env.example .env
 
-# 打开 .env，至少把这三个填了：
-# MUSE2API_KEY              OpenAI 接口用的 Bearer Key
-# MUSE2API_ADMIN_PASSWORD   后台管理员密码，至少 8 位
-# MUSE2API_CREDENTIAL_KEY   base64 的 32 字节密钥
+# Open .env and fill in at least these three:
+# MUSE2API_KEY              bearer key for the OpenAI endpoints
+# MUSE2API_ADMIN_PASSWORD   console admin password, at least 8 chars
+# MUSE2API_CREDENTIAL_KEY   base64 of 32 random bytes
 openssl rand -base64 32
 
-# 建 ./data，并把目录交给容器用户 10001
+# Create ./data and hand the directory to container user 10001
 sudo make init-data
-# 没有 make 就：
+# Without make:
 # sudo sh deploy/init-data.sh
 
 docker compose up -d --build
 docker compose ps
 ```
 
-默认只绑宿主机 `127.0.0.1:18610`，这是故意的，别一上来就把后台推到公网。
+By default only host `127.0.0.1:18610` is bound. That is deliberate — do not push the console to the public internet on day one.
 
 ```bash
 curl http://127.0.0.1:18610/healthz
 ```
 
-后台在 `http://127.0.0.1:18610/admin`，账号是 `MUSE2API_ADMIN_USERNAME`（默认 `admin`），密码就是刚才那个 `MUSE2API_ADMIN_PASSWORD`。
+The console is at `http://127.0.0.1:18610/admin`, user `MUSE2API_ADMIN_USERNAME` (default `admin`), password the `MUSE2API_ADMIN_PASSWORD` you just set.
 
-宿主机用户不是 10001 的话，在 `.env` 里把 `MUSE2API_UID` 和 `MUSE2API_GID` 改成实际值，再跑一次 `sudo make init-data`。SELinux 的机器要是报权限错，给绑定挂载加个 `:Z`。
+If the host user is not 10001, set `MUSE2API_UID` and `MUSE2API_GID` in `.env` to the real values and run `sudo make init-data` again. On SELinux machines, add `:Z` to the bind mount if you hit permission errors.
 
 <details>
-<summary><b>不想让密钥出现在 docker inspect 里？用文件</b></summary>
+<summary><b>Don't want secrets showing up in docker inspect? Use files</b></summary>
 
-仓库里已经准备好 `deploy/docker-compose.secrets.yml`：
+The repo already ships `deploy/docker-compose.secrets.yml`:
 
 ```bash
 mkdir -p deploy/secrets
@@ -118,7 +118,7 @@ chmod 0444 deploy/secrets/*
 docker compose -f docker-compose.yml -f deploy/docker-compose.secrets.yml up -d --build
 ```
 
-程序认 `MUSE2API_KEY_FILE`、`MUSE2API_ADMIN_PASSWORD_FILE`、`MUSE2API_CREDENTIAL_KEY_FILE` 和 `MUSE2API_PROXY_FILE`，文件优先于普通环境变量。用 secrets 之后，后面的 compose 命令也建议带上：
+The program reads `MUSE2API_KEY_FILE`, `MUSE2API_ADMIN_PASSWORD_FILE`, `MUSE2API_CREDENTIAL_KEY_FILE` and `MUSE2API_PROXY_FILE`; files win over plain environment variables. Once you use secrets, keep them on every later compose command:
 
 ```bash
 export COMPOSE_FILE=docker-compose.yml:deploy/docker-compose.secrets.yml
@@ -126,14 +126,14 @@ export COMPOSE_FILE=docker-compose.yml:deploy/docker-compose.secrets.yml
 
 </details>
 
-### 方式二：直接跑源码
+### Option 2: run from source
 
-不想碰 Docker，就在 `/opt/muse2api` 里就地构建：
+If you do not want Docker, build in place under `/opt/muse2api`:
 
 ```bash
 cd /opt/muse2api
 cp .env.example .env
-# 编辑 .env，填好 Key、管理员密码和凭据加密 Key 即可
+# edit .env: set the key, the admin password and the credential key
 make build
 
 mkdir -p data
@@ -141,7 +141,7 @@ chmod 700 data
 MUSE2API_HOME=/opt/muse2api ./bin/muse2api
 ```
 
-没有 `make` 的话，等价于：
+Without `make`, the equivalent is:
 
 ```bash
 cd web && npm ci && npm run build
@@ -149,7 +149,7 @@ cd ..
 CGO_ENABLED=0 go build -trimpath -o bin/muse2api ./cmd/muse2api
 ```
 
-前台跑着没问题，再交给 systemd。先建个专用用户（已经有了就跳过），把数据和 `.env` 给它：
+Once it runs fine in the foreground, hand it to systemd. Create a dedicated user first (skip if it exists), then give it the data directory and `.env`:
 
 ```bash
 sudo useradd --system --home-dir /opt/muse2api --shell /usr/sbin/nologin muse
@@ -163,73 +163,73 @@ sudo systemctl enable --now muse2api
 sudo systemctl status muse2api
 ```
 
-日志用 `journalctl -u muse2api -f` 看。
+Logs: `journalctl -u muse2api -f`.
 
-源码跑的时候别执行 Docker 那套 `sudo make init-data`，它会把 `data/` 改成 UID 10001；源码部署的数据目录归运行服务的用户。
+When running from source do not run the Docker `sudo make init-data` — it chowns `data/` to UID 10001, while a source deploy wants the data directory owned by the user running the service.
 
-默认会读 `/opt/muse2api/.env`。要是服务用户对项目目录没有执行权限，改目录权限即可。不想新建 `muse` 用户也行，把 `deploy/muse2api.service` 里的 `User`/`Group` 换成现有用户，并让这个用户拥有 `data/` 和 `.env`。
+`/opt/muse2api/.env` is read by default. If the service user lacks execute permission on the project directory, fix the directory permission. You do not have to create the `muse` user: point `User`/`Group` in `deploy/muse2api.service` at an existing user and make that user own `data/` and `.env`.
 
-### 放到公网
+### Going public
 
-公网部署记得套 HTTPS 反向代理。Nginx 模板在 `deploy/nginx-tls.example.conf`，反代之后配置：
+For public deployments put HTTPS in front. An Nginx template sits in `deploy/nginx-tls.example.conf`; behind the proxy set:
 
 ```dotenv
 MUSE2API_TRUST_PROXY=1
 MUSE2API_PUBLIC_BASE=https://api.example.com
 ```
 
-代理要替换 `X-Forwarded-For`，不要把客户端传来的头直接往后追加。Nginx 模板里已经关了 `proxy_buffering`，不关的话 SSE 会憋成一次性输出。多参考图请求会比较大，模板里的 `client_max_body_size` 已经调到 `64m`，自己改过的话记得同步。
+The proxy must replace `X-Forwarded-For`, not append whatever the client sent. The Nginx template already disables `proxy_buffering` — leave it off or SSE gets buffered into one lump. Multi-reference-image requests are large; `client_max_body_size` in the template is already `64m`, keep it in sync if you change it.
 
-## 🔑 账号从哪来
+## 🔑 Where do accounts come from
 
-进后台的“账号池”，点“添加账号”，把浏览器里登录 Muse 后的 Cookie Header 或 JSON 粘进去。必要的是两个：
+Open the console's "Account pool", click "Add account", and paste the cookie header or JSON from a browser that is logged in to Muse. Two cookies are required:
 
 - `hatch_sess`
 - `hatch_vml`
 
-`hatch_native_auth_device` 是可选设备标识，有就一起导入，没有也不会影响账号可用性。
+`hatch_native_auth_device` is an optional device identifier — import it along if you have it, but the account works without it.
 
-保存后点“检测”，确认会话是活的。只导自己的号；Cookie 过期了就重新登录上游再更新。
+After saving, click "Test" to confirm the session is alive. Only import your own accounts; when a cookie expires, log in to upstream again in your browser and update it.
 
-导入成功后后台会自动检测会话、刷新额度，列表会轮询状态；批量导入按队列一个一个处理，不用再手动点“检测”和“刷新额度”。
+After a successful import the console tests the session and refreshes quota automatically, and the list polls its status; batch imports are processed one by one in a queue, so you do not have to click "Test" and "Refresh quota" by hand.
 
-不想手动抄 Cookie，可以用仓库自带的浏览器插件：Chrome / Edge 扩展页开开发者模式，加载 `browser-extension/` 目录，登录 muse.ai 后点扩展图标，就能复制 Cookie Header 或 JSON。也可以从 [GitHub Releases](https://github.com/vip0014/muse2api/releases) 下载最新 ZIP，解压后加载。详细说明在 [browser-extension/README.md](browser-extension/README.md)。
+If you would rather not copy cookies by hand, use the bundled browser extension: turn on developer mode in Chrome/Edge extensions, load the `browser-extension/` directory, log in to muse.ai, then click the extension icon to copy the cookie header or JSON. You can also grab the latest ZIP from [GitHub Releases](https://github.com/vip0014/muse2api/releases), unzip and load it. Details in [browser-extension/README.md](browser-extension/README.md).
 
-## 🔌 接口怎么调
+## 🔌 Calling the API
 
-先确认服务活着：
+First check the service is alive:
 
 ```bash
 curl http://127.0.0.1:18610/v1/models \
   -H "Authorization: Bearer $MUSE2API_KEY"
 ```
 
-Base URL 是 `http://127.0.0.1:18610/v1`，请求头带 `Authorization: Bearer $MUSE2API_KEY`。模型名用 `muse-spark`、`muse-image`、`muse-video`。
+Base URL is `http://127.0.0.1:18610/v1`, the header carries `Authorization: Bearer $MUSE2API_KEY`, and model names are `muse-spark`, `muse-image`, `muse-video`.
 
-### 对话
+### Chat
 
 ```bash
 curl http://127.0.0.1:18610/v1/chat/completions \
   -H "Authorization: Bearer $MUSE2API_KEY" \
   -H "Content-Type: application/json" \
-  -d '{"model":"muse-spark","messages":[{"role":"user","content":"你好"}],"stream":false}'
+  -d '{"model":"muse-spark","messages":[{"role":"user","content":"hello"}],"stream":false}'
 ```
 
-### 图片
+### Images
 
-先建任务：
+Create a task first:
 
 ```bash
 curl http://127.0.0.1:18610/v1/images/tasks \
   -H "Authorization: Bearer $MUSE2API_KEY" \
   -H "Content-Type: application/json" \
   -H "Idempotency-Key: my-image-1" \
-  -d '{"prompt":"海边的灯塔","response_format":"url"}'
+  -d '{"prompt":"a lighthouse by the sea","response_format":"url"}'
 ```
 
-然后 `GET /v1/images/tasks/{id}` 查。想同步等结果就用 `POST /v1/images/generations`，参考图编辑用 `POST /v1/images/edits`。
+Then poll `GET /v1/images/tasks/{id}`. To wait synchronously use `POST /v1/images/generations`; reference-image editing uses `POST /v1/images/edits`.
 
-多图参考用有序的 `images` 数组，最多 4 张；`images` 不能和 `image` / `reference_image` 混用：
+Multi-image reference takes an ordered `images` array of up to 4 entries; `images` cannot be mixed with `image` / `reference_image`:
 
 ```bash
 curl http://127.0.0.1:18610/v1/images/generations \
@@ -237,7 +237,7 @@ curl http://127.0.0.1:18610/v1/images/generations \
   -H "Content-Type: application/json" \
   -d '{
     "model":"muse-image",
-    "prompt":"结合第一张图的主体与第二张图的配色生成海报",
+    "prompt":"compose a poster from the subject in the first image and the palette of the second",
     "images":[
       {"url":"https://example.com/subject.png"},
       {"url":"https://example.com/style.png"}
@@ -246,27 +246,27 @@ curl http://127.0.0.1:18610/v1/images/generations \
   }'
 ```
 
-`/v1/images/edits` 的 multipart 请求可以重复提交同名的 `image` 字段。
+The multipart request to `/v1/images/edits` may repeat the `image` field.
 
-图片请求还支持两个可选字段：
+Image requests also accept two optional fields:
 
-- `extra`：追加到上游提示词末尾的额外约束，适合放"不要出现文字"这类硬要求。图片端点没有 `resolution` 字段，传了会被静默忽略。
-- `timeout`：本次生成的超时秒数，`0` 或省略使用 `MUSE2API_IMAGE_TIMEOUT`（默认 240），最大 600；同步、异步任务和 `/v1/images/edits` 的 multipart 都生效。
+- `extra`: extra constraints appended to the end of the upstream prompt — handy for hard requirements like "no text in the image". The image endpoints have no `resolution` field; if you send one it is silently ignored.
+- `timeout`: timeout in seconds for this generation; `0` or omitted uses `MUSE2API_IMAGE_TIMEOUT` (default 240), maximum 600. It applies to the sync endpoint, async tasks and the multipart `/v1/images/edits`.
 
-`size` 与 `aspect_ratio` 都只是写进提示词的比例提示，不保证精确出图尺寸；响应里的 `size` 是请求值。
+`size` and `aspect_ratio` are only ratio hints written into the prompt; they do not guarantee an exact output size, and `size` in the response is the requested value.
 
-### 视频
+### Video
 
-`POST /v1/videos` 建任务，`GET /v1/videos/{id}` 查。`/v1/videos/generations` 是兼容路径，行为一样。
+`POST /v1/videos` creates a task, `GET /v1/videos/{id}` polls it. `/v1/videos/generations` is a compatibility path that behaves identically.
 
-多图参考视频用同一个 `images` 数组，第一张作为主要起始画面，其余作为主体、场景和风格参考。参考只接受图片：
+Multi-image reference video uses the same `images` array: the first image is the main start frame, the rest are subject, scene and style references. Only images are accepted as references:
 
 ```bash
 curl http://127.0.0.1:18610/v1/videos \
   -H "Authorization: Bearer $MUSE2API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
-    "prompt":"让第一张图的主体在第二张图的场景与配色中运动",
+    "prompt":"let the subject from the first image move through the scene and palette of the second",
     "images":[
       {"url":"https://example.com/start.png"},
       {"url":"https://example.com/style.png"}
@@ -276,19 +276,19 @@ curl http://127.0.0.1:18610/v1/videos \
   }'
 ```
 
-视频只能生成单片段。官网默认大约 10 秒、720p，带声音；`duration` 不控制上游，只作为请求元数据留着：
+Video is single-clip only. The website's default is roughly 10 seconds at 720p with sound; `duration` does not control upstream, it is kept as request metadata:
 
-- 留空或 1～10：都按官网默认，约 10 秒
-- 大于 10：直接 400
-- `aspect_ratio` / `resolution` 只能写进提示词，不保证精确；想要 16:9 或 9:16，直接在 prompt 里写清楚
+- omitted or 1–10: website default, about 10 seconds
+- greater than 10: 400 straight away
+- `aspect_ratio` / `resolution` only go into the prompt and are not guaranteed; for 16:9 or 9:16 write it clearly in the prompt
 
-需要更长的视频时，就在画布或自己的客户端里分段生成、自己拼接。
+For longer video, generate segments in the canvas or your own client and stitch them yourself.
 
-任务结果里的 `result.duration_ms`、`result.width`、`result.height` 是从 MP4 元数据里解析的；解析失败就不写这几个字段，不影响视频文件本身。
+`result.duration_ms`, `result.width` and `result.height` on a task result are parsed from the MP4 metadata; if parsing fails those fields are omitted and the video file is unaffected.
 
-媒体 URL 默认也要认证。浏览器里已经登录后台就能直接预览；外部客户端下载时带上 Bearer。只有显式设置 `MUSE2API_PUBLIC_MEDIA=1` 才会恢复匿名访问。
+Media URLs require auth by default too. A browser that is logged in to the console can preview directly; external clients download with a Bearer token. Anonymous access returns only when you explicitly set `MUSE2API_PUBLIC_MEDIA=1`.
 
-### 路径清单
+### Endpoint list
 
 - `GET /v1/models`
 - `POST /v1/chat/completions`
@@ -297,165 +297,165 @@ curl http://127.0.0.1:18610/v1/videos \
 - `POST /v1/images/edits`
 - `POST /v1/images/tasks`
 - `GET /v1/images/tasks/{id}`
-- `POST /v1/videos` 或 `POST /v1/videos/generations`
-- `GET /v1/videos/{id}` 或 `GET /v1/videos/generations/{id}`
+- `POST /v1/videos` or `POST /v1/videos/generations`
+- `GET /v1/videos/{id}` or `GET /v1/videos/generations/{id}`
 - `GET /v1/media/{name}`
 
-### 管理接口补充
+### Admin endpoints, in addition
 
-- `POST /admin/tasks/{id}/retry`：显式重试失败/取消任务；`unknown` 任务需要 `{"force":true}`，因为可能已经扣费。
-- `GET /admin/metrics`：账号、调度器、队列、任务计数、goroutine/堆内存快照。
-- `POST /admin/settings/restore`：校验 SQLite 备份并暂存，重启服务后原子恢复。
+- `POST /admin/tasks/{id}/retry`: explicitly retry a failed/cancelled task; `unknown` tasks need `{"force":true}` because they may already have been billed.
+- `GET /admin/metrics`: accounts, scheduler, queue, task counters, goroutine/heap snapshot.
+- `POST /admin/settings/restore`: verify a SQLite backup and stage it; it is restored atomically after a service restart.
 
-## ⚙️ 配置
+## ⚙️ Configuration
 
-必填的就三个：
+Only three are required:
 
-| 变量 | 说明 |
+| Variable | Description |
 |---|---|
-| `MUSE2API_KEY` | `/v1/*` 的 Bearer Key。启动后也能在后台轮换，轮换结果加密写入 `data/muse2api.db` |
-| `MUSE2API_ADMIN_PASSWORD` | 后台管理员密码，至少 8 位 |
-| `MUSE2API_CREDENTIAL_KEY` | 32 字节随机值的 base64，用来加密账号 Cookie。这个丢了，旧账号就解不开了 |
+| `MUSE2API_KEY` | Bearer key for `/v1/*`. Can also be rotated from the console after start; the rotated value is written encrypted to `data/muse2api.db` |
+| `MUSE2API_ADMIN_PASSWORD` | Console admin password, at least 8 chars |
+| `MUSE2API_CREDENTIAL_KEY` | base64 of 32 random bytes, used to encrypt account cookies. Lose it and old accounts can no longer be decrypted |
 
-后台系统设置里的 API Key 默认是打码的。点“显示”要再输一次管理员密码，验证过了才返回完整 Key；查看和拒绝都会写审计日志，弹窗 30 秒后自动隐藏，旁边有复制按钮。
+The API key in the console's system settings is masked by default. Clicking "Show" asks for the admin password again and only returns the full key after verification; reveal and refusal both go to the audit log, the dialog auto-hides after 30 seconds, and there is a copy button next to it.
 
-常用的可选项：
+Common optional settings:
 
-| 变量 | 默认 | 说明 |
+| Variable | Default | Description |
 |---|---|---|
-| `MUSE2API_ADMIN_USERNAME` | `admin` | 后台管理员用户名 |
-| `MUSE2API_BIND` | `127.0.0.1` | Compose 绑定地址 |
-| `MUSE2API_UID` / `MUSE2API_GID` | `10001` | 容器运行用户，得和 `data/` 所有者一致 |
-| `MUSE2API_MAX_UPLOAD_BYTES` | `41943040` | 请求体上限；24 MiB 原图转 base64 后需要更宽的上限，改大时记得同步改 Nginx 的 `client_max_body_size` |
-| `MUSE2API_CHAT_CONCURRENCY` | `0` | 对话类别上限；`0` 表示沿用 `MUSE2API_CONCURRENCY` |
-| `MUSE2API_IMAGE_CONCURRENCY` | `0` | 图片类别上限；`0` 表示沿用全局上限 |
-| `MUSE2API_VIDEO_CONCURRENCY` | `1` | 视频类别上限；视频很慢，默认只占一个槽位，避免饿死对话 |
-| `MUSE2API_PROXY` | 空 | 上游 HTTP/WS bootstrap、媒体下载和额度请求使用的代理 URL；也可用 `_FILE` |
-| `MUSE2API_REF_IMAGE_LOCAL_FILES` | `0` | 设为 `1` 才允许参考图读取服务器本地文件路径 |
-| `MUSE2API_REF_IMAGE_PRIVATE_FETCH` | `0` | 设为 `1` 才允许参考图下载私网/本机 URL；默认只允许公网并逐跳检查重定向 |
-| `MUSE2API_KEEPALIVE_INTERVAL_HOURS` | `6` | 账号保活间隔（小时）；`0` 关闭。只发 `/api/session`，不唤醒 VM、不生成内容 |
-| `MUSE2API_KEEPALIVE_DISABLED_ACCOUNTS` | `0` | 设为 `1` 时保活跳过已禁用账号 |
-| `MUSE2API_LOG_LEVEL` | `info` | 日志级别 |
+| `MUSE2API_ADMIN_USERNAME` | `admin` | Console admin username |
+| `MUSE2API_BIND` | `127.0.0.1` | Compose bind address |
+| `MUSE2API_UID` / `MUSE2API_GID` | `10001` | Container user, must match the owner of `data/` |
+| `MUSE2API_MAX_UPLOAD_BYTES` | `41943040` | Request body limit; a 24 MiB original image becomes larger as base64, so raise this and Nginx's `client_max_body_size` together |
+| `MUSE2API_CHAT_CONCURRENCY` | `0` | Chat class limit; `0` inherits `MUSE2API_CONCURRENCY` |
+| `MUSE2API_IMAGE_CONCURRENCY` | `0` | Image class limit; `0` inherits the global limit |
+| `MUSE2API_VIDEO_CONCURRENCY` | `1` | Video class limit; video is slow, so by default it takes one slot to avoid starving chat |
+| `MUSE2API_PROXY` | empty | Proxy URL for upstream HTTP/WS bootstrap, media downloads and quota requests; also available as `_FILE` |
+| `MUSE2API_REF_IMAGE_LOCAL_FILES` | `0` | Set to `1` to allow reference images to read server-local file paths |
+| `MUSE2API_REF_IMAGE_PRIVATE_FETCH` | `0` | Set to `1` to allow reference images to fetch private/localhost URLs; by default only public addresses are allowed, with per-hop redirect checks |
+| `MUSE2API_KEEPALIVE_INTERVAL_HOURS` | `6` | Account keepalive interval in hours; `0` disables it. Only calls `/api/session`, does not wake a VM and does not generate content |
+| `MUSE2API_KEEPALIVE_DISABLED_ACCOUNTS` | `0` | Set to `1` to skip disabled accounts during keepalive |
+| `MUSE2API_LOG_LEVEL` | `info` | Log level |
 
-其余的超时、并发、队列、目录这些，都在 `.env.example` 里。10 个账号的常见配置是 `MUSE2API_CONCURRENCY=8`、`MUSE2API_VIDEO_CONCURRENCY=1`，把长视频限制在一个槽位，避免饿死对话和图片。注意 `.env.example` 里的占位值会被程序拒绝，别直接拿来启动。
+Everything else — timeouts, concurrency, queue, directories — lives in `.env.example`. A common setup for 10 accounts is `MUSE2API_CONCURRENCY=8`, `MUSE2API_VIDEO_CONCURRENCY=1`, keeping long video in one slot so chat and images are not starved. Note that the placeholder values in `.env.example` are rejected by the program — do not start with them as-is.
 
-### 协议实现
+### Protocol implementation
 
-生成链路和 Muse 自己的 web 客户端一致：
+The generation path matches Muse's own web client:
 
 ```text
-HTTP bootstrap: /api/session → VM 唤醒 → /api/hatch/token → /api/hatch/noise-notary-token
+HTTP bootstrap: /api/session → VM wake → /api/hatch/token → /api/hatch/noise-notary-token
 WebSocket:      wss://hatch.metaaivm.com/v1/noise?vm_id=...&auth_token=...&app_id=hatch-web
-加密:           Noise_XX_25519_AESGCM_SHA256（X25519 + HKDF + AES-GCM，4+8 字节 big-endian nonce）
-帧:             NoiseTransportFrame → ServiceFrame → ApplicationRequest/ApplicationResponse
-应用层:         /api/nodes/register → /client/register-capabilities
-                POST /chat/subscribe（增量）→ POST /chat/stream → GET /chat/history
-                媒体从 /media/raw 或 /fs/raw 下载
-额度:           POST /settings（Next-Action: fetchSubscriptionAction，React Flight 响应）
+Crypto:         Noise_XX_25519_AESGCM_SHA256 (X25519 + HKDF + AES-GCM, 4+8 byte big-endian nonce)
+Frames:         NoiseTransportFrame → ServiceFrame → ApplicationRequest/ApplicationResponse
+App layer:      /api/nodes/register → /client/register-capabilities
+                POST /chat/subscribe (incremental) → POST /chat/stream → GET /chat/history
+                media downloaded from /media/raw or /fs/raw
+Quota:          POST /settings (Next-Action: fetchSubscriptionAction, React Flight response)
 ```
 
-已用真实账号验收：文生图、参考图编辑、多图参考、参考图视频、文生视频、混合并发都能完成，媒体正常落盘；对话按上游 `chat.subscribe` 的增量逐字转发为 SSE；视频结果的时长和分辨率从 MP4 元数据解析。
+Verified against a real account: text-to-image, reference-image editing, multi-image reference, reference-image video, text-to-video and mixed concurrency all complete, with media written to disk correctly; chat streams the upstream `chat.subscribe` increments as SSE token by token; video duration and resolution are parsed from the MP4 metadata.
 
-额度刷新也走纯 HTTP：Muse 的设置页通过 Next.js server action `fetchSubscriptionAction` 返回订阅快照（套餐、每周用量、额外额度），后台只发一次 POST，不唤醒 VM、不启动浏览器。action id 会随部署变化，失效时自动扫描设置页加载的脚本重新定位并缓存。
+Quota refresh is pure HTTP too: Muse's settings page returns a subscription snapshot (plan, weekly usage, extra quota) through the Next.js server action `fetchSubscriptionAction`. The console sends a single POST — no VM wake, no browser. The action id changes between deployments; when it goes stale the gateway rescans the scripts loaded by the settings page, relocates it and caches it again.
 
-### 账号连接与保活
+### Account connections and keepalive
 
-- 每个账号一个独立的协议客户端和 WebSocket 连接，账号之间不会串用 VM；同一账号的对话仍按上游要求串行。
-- 连接绑定凭证指纹（`hatch_sess` + 设备标识）：重新导入 Cookie 后旧连接立即作废，下个任务自动重建；`hatch_vml` 在引导过程中轮换不会触发重连。
-- 导入或更新凭据后立即异步检测一次；后台每 6 小时（可配）再跑一轮保活，只调用 `/api/session`，不唤醒 VM、不产生生成费用。检测成功会把上游下发的 `Set-Cookie` 写回加密存储。
-- 已标记过期的账号不会自动重试，需要重新导出 Cookie；删除或禁用账号会释放对应连接。
+- Each account has its own protocol client and WebSocket connection; accounts never share a VM. Chat on the same account is still serial, as upstream requires.
+- A connection is bound to a credential fingerprint (`hatch_sess` + device id): re-importing cookies invalidates the old connection immediately and the next task rebuilds it; `hatch_vml` rotating during bootstrap does not trigger a reconnect.
+- After importing or updating credentials the session is checked once asynchronously; the background also runs a keepalive round every 6 hours (configurable) that only calls `/api/session` — no VM wake, no generation cost. A successful check writes back the upstream `Set-Cookie` into encrypted storage.
+- Accounts marked expired are not retried automatically; export fresh cookies. Deleting or disabling an account frees its connection.
 
-### 参考图安全
+### Reference image safety
 
-默认情况下，参考图只接受这几种来源：
+By default reference images only accept these sources:
 
-- `data:` URL
-- 裸 base64
-- 公网 `http(s)` URL
+- `data:` URLs
+- bare base64
+- public `http(s)` URLs
 
-服务器本地文件路径、私网/本机地址默认都拒绝。确实需要的话，再显式打开：
+Server-local file paths and private/localhost addresses are rejected by default. If you really need them, turn them on explicitly:
 
 ```dotenv
 MUSE2API_REF_IMAGE_LOCAL_FILES=1
 MUSE2API_REF_IMAGE_PRIVATE_FETCH=1
 ```
 
-这两个开关只建议在可信的单用户部署里打开。尤其是私网抓取，等于允许 API 调用方通过参考图 URL 访问你的内网，不要在不信任调用方的环境里开。
+Only enable these two switches in a trusted single-user deployment. Private-network fetching in particular lets API callers reach your internal network through a reference image URL — do not turn it on where callers are untrusted.
 
-参考图超限、MIME 不对、下载失败或地址被策略拒绝，都会在创建任务前返回 400。
+Oversized references, wrong MIME, failed downloads or addresses rejected by policy all return 400 before the task is created.
 
-上游 `chat.stream` 对单条内联附件约有 64 KiB 的硬上限，超过时网关会直接断开 WebSocket（1006）。服务会在发送前把超限的 PNG/JPEG/GIF/WebP 参考图等比缩小并重新编码：不透明图用 JPEG，带透明通道的图保持 PNG；压到约 60 KiB 以内再上传。实在压不进上限、或超大图片无法解码时，会在创建任务前返回 400，而不是等上游断连。
+Upstream `chat.stream` has a hard limit of roughly 64 KiB per inline attachment; beyond that the gateway drops the WebSocket (1006). The service scales and re-encodes oversized PNG/JPEG/GIF/WebP reference images before sending: opaque images become JPEG, images with alpha stay PNG, all squeezed to about 60 KiB. If it cannot fit the limit, or the image is too large to decode, the request returns 400 before the task is created instead of waiting for upstream to disconnect.
 
-## 🕳️ 几个坑，提前说
+## 🕳️ Pitfalls, said up front
 
-- `gpt-4o`、`claude-sonnet-4` 会落到 `muse-spark`，`dall-e-3` 落到 `muse-image`，`sora` 落到 `muse-video`。这些只是兼容别名，不代表对应的官方模型能力。
-- 上游一个账号只有一个 VM，会话是全局串行的。`max_concurrency` 字段为兼容保留，实际每个账号同一时间只跑一个上游回合；本地并发只发生在不同账号之间。
-- 视频只能单片段，大约 10 秒、720p；`duration` 不控制上游；比例只能靠提示词；长视频自己分段。
-- 参考图默认只接受 data URL、base64 和公网 http(s) URL；本地文件和私网地址默认拒绝，需要时用上面两个开关显式放开。参考图超限、MIME 不对或下载失败会在创建任务前直接返回 400。
-- 账号必填 Cookie 只有 `hatch_sess` 和 `hatch_vml`；`hatch_native_auth_device` 是可选项。
-- 服务重启时，`queued` 任务会继续执行；已经分配账号的 `running` 任务因为可能已经提交上游，会标成 `unknown`，不会自动重放，避免重复扣费；尚未分配账号的 `running` 任务会退回 `queued` 并继续执行。管理员会话保存在内存，重启后要重新登录。
-- 后台备份是 SQLite 在线快照；恢复会先校验备份并暂存为 `muse2api.db.restore`，重启服务后原子替换生效，运行中的旧进程不会覆盖恢复结果。
-- 存储使用 `data/muse2api.db`（SQLite/WAL）；首次启动会把旧版 `accounts.secure.json`、`accounts.json`、`tasks.json`、`events.json`、`api_key.secure` 迁移到数据库，旧文件保留/脱敏，不删除。
-- 账号过期只认真实 `Set-Cookie` 的 `Expires/Max-Age`，不再用 `CreatedAt + 48h` 的估算值把账号踢出调度池；估算值只用于展示。
-- `data/` 里的账号密文、数据库和生成的媒体，都按敏感数据对待。
+- `gpt-4o` and `claude-sonnet-4` map to `muse-spark`, `dall-e-3` maps to `muse-image`, `sora` maps to `muse-video`. These are compatibility aliases only and do not imply the capability of the official models.
+- Upstream gives one account exactly one VM and sessions are globally serial. `max_concurrency` is kept for compatibility; in practice each account runs one upstream turn at a time, and local concurrency only happens across different accounts.
+- Video is single-clip, about 10 seconds at 720p; `duration` does not control upstream; aspect ratio only goes through the prompt; stitch longer video yourself.
+- Reference images default to data URLs, base64 and public http(s) URLs; local files and private addresses are rejected unless the two switches above are set. Oversized, wrong-MIME or failed reference images return 400 before the task is created.
+- The only required account cookies are `hatch_sess` and `hatch_vml`; `hatch_native_auth_device` is optional.
+- On restart, `queued` tasks keep going; `running` tasks that already hold an account are marked `unknown` (they may have been submitted upstream and will not be replayed, so you are not billed twice); `running` tasks without an account go back to `queued` and continue. Admin sessions live in memory, so you log in again after a restart.
+- Console backup is an online SQLite snapshot; restore verifies the backup, stages it as `muse2api.db.restore`, and swaps it in atomically after a service restart, so a running old process cannot overwrite the restore.
+- Storage is `data/muse2api.db` (SQLite/WAL); on first start legacy `accounts.secure.json`, `accounts.json`, `tasks.json`, `events.json`, `api_key.secure` are migrated into the database, and the old files are kept (sanitized), not deleted.
+- Account expiry only trusts the real `Set-Cookie` `Expires/Max-Age`; the old `CreatedAt + 48h` estimate no longer kicks accounts out of the scheduler pool — the estimate is display only.
+- Treat the encrypted account blobs in `data/`, the database and generated media as sensitive data.
 
-## 🧯 遇到问题先看这几条
+## 🧯 Troubleshooting, check these first
 
-**登录后台后看不到账号，或者检测返回 401？**
+**Logged in to the console but see no accounts, or a test returns 401?**
 
-Cookie 过期了。重新在自己的浏览器里登录 Muse，再更新账号。
+The cookie expired. Log in to Muse in your browser again and update the account.
 
-**接口返回 503，说能力不可用？**
+**The API returns 503 saying the capability is unavailable?**
 
-看日志里的 `/api/session`、`/api/hatch/token` 和 Noise 握手错误。常见原因：Cookie 过期（401）、`hatch_vml` 失效（403，重新导入账号即可）、VM 唤醒超时。
+Look at the `/api/session`, `/api/hatch/token` and Noise handshake errors in the log. Common causes: expired cookie (401), stale `hatch_vml` (403 — re-import the account), VM wake timeout.
 
-**Nginx 后面的 SSE 不实时？**
+**SSE is not realtime behind Nginx?**
 
-确认 `proxy_buffering off`，并保留后端返回的 `X-Accel-Buffering: no`。
+Confirm `proxy_buffering off`, and keep the backend's `X-Accel-Buffering: no` header.
 
-**参考图接口直接返回 400？**
+**Reference image endpoint returns 400 straight away?**
 
-先看错误是不是“不是图片”“超过限制”“地址被拒绝”。默认不允许本地文件和私网 URL；需要的话检查 `MUSE2API_REF_IMAGE_*` 两个开关。多图请求还要确认 `.env` 里的 `MUSE2API_MAX_UPLOAD_BYTES` 够大。
+Check whether the error is "not an image", "over the limit" or "address rejected". Local files and private URLs are off by default; check the `MUSE2API_REF_IMAGE_*` switches if you need them. For multi-image requests also make sure `MUSE2API_MAX_UPLOAD_BYTES` in `.env` is big enough.
 
-**容器报 `permission denied`？**
+**Container reports `permission denied`?**
 
-`data/` 的所有者要和容器用户一致。跑 `sudo make init-data`，或者设 `MUSE2API_UID/GID`。
+`data/` must be owned by the container user. Run `sudo make init-data`, or set `MUSE2API_UID/GID`.
 
-**重启后任务变成 `unknown`？**
+**Tasks become `unknown` after a restart?**
 
-服务不知道上游到底完成没有，所以不会自动重试。按任务 ID 人工核对，避免重复扣费。
+The service does not know whether upstream finished, so it will not retry automatically. Verify by task id manually so you do not pay twice.
 
-## 💾 备份、恢复和升级
+## 💾 Backup, restore and upgrade
 
-### 备份
+### Backup
 
-Docker：
+Docker:
 
 ```bash
 make backup
 ```
 
-源码 + systemd：
+Source + systemd:
 
 ```bash
 sudo env MUSE2API_SYSTEMD_UNIT=muse2api make backup
 ```
 
-脚本会短暂停服务，打包 `data/`。归档默认放在项目下的 `backups/`。
+The script stops the service briefly and archives `data/`. Archives go to `backups/` under the project by default.
 
-### 恢复
+### Restore
 
-Docker：
+Docker:
 
 ```bash
 docker compose stop muse2api
 mv data "data.before-restore-$(date -u +%Y%m%dT%H%M%SZ)"
 tar -xzf backups/muse2api-data-YYYYMMDDTHHMMSSZ.tar.gz -C .
-sudo chown -R 10001:10001 data   # 改过 MUSE2API_UID/GID 就用实际值
+sudo chown -R 10001:10001 data   # use your real MUSE2API_UID/GID if you changed them
 docker compose up -d
 ```
 
-源码 + systemd：
+Source + systemd:
 
 ```bash
 sudo systemctl stop muse2api
@@ -466,11 +466,11 @@ sudo chown -R muse:muse data
 sudo systemctl start muse2api
 ```
 
-别直接盖掉现有的 `data`。归档里有账号密文和媒体，按敏感文件保管。
+Do not overwrite the existing `data` in place. The archive contains encrypted account data and media — store it as a sensitive file.
 
-### 升级
+### Upgrade
 
-Docker：
+Docker:
 
 ```bash
 make backup
@@ -478,7 +478,7 @@ docker compose build --pull
 docker compose up -d
 ```
 
-源码 + systemd：
+Source + systemd:
 
 ```bash
 sudo env MUSE2API_SYSTEMD_UNIT=muse2api make backup
@@ -487,9 +487,9 @@ make build
 sudo systemctl restart muse2api
 ```
 
-## 🛠️ 本地开发
+## 🛠️ Local development
 
-要 Go 1.24+、Node 24+，不需要 Chromium/Chrome。
+Needs Go 1.24+ and Node 24+; no Chromium/Chrome.
 
 ```bash
 make test
@@ -498,38 +498,63 @@ cp .env.example .env
 go run ./cmd/muse2api
 ```
 
-前端单独调的话：
+Frontend on its own:
 
 ```bash
 cd web && npm run dev -- --port 7100
 ```
 
-Vite 会代理到 `127.0.0.1:18610`。
+Vite proxies to `127.0.0.1:18610`.
 
-## 🧭 目录结构
+## 🧭 Directory layout
 
 ```text
-cmd/muse2api/            程序入口
-internal/server/         HTTP 服务、管理 API、任务编排
-internal/muse/capabilities/  上游能力声明
-internal/muse/protocol/  驱动接口、提示词模板
-internal/muse/protocol/hatch/  纯协议驱动：Noise XX、protobuf 帧、聊天与媒体下载
-internal/refimage/       参考图解析、大小/MIME 校验、SSRF 防护
-internal/storage/        AES-GCM 账号存储、SQLite/WAL 任务/事件/媒体仓储
-internal/scheduler/      内存账号索引、类别限流与租约调度
-web/                     React + TypeScript 管理后台
-browser-extension/       Chrome / Edge MV3 导号扩展
-deploy/                  Docker secrets、systemd、Nginx 模板
-docs/screenshots/        README 截图
+cmd/muse2api/             program entrypoint
+internal/server/          HTTP server, admin API, task orchestration
+internal/muse/capabilities/  upstream capability declarations
+internal/muse/protocol/   driver interfaces, prompt templates
+internal/muse/protocol/hatch/  pure protocol driver: Noise XX, protobuf frames, chat and media download
+internal/refimage/        reference image parsing, size/MIME checks, SSRF protection
+internal/storage/         AES-GCM account store, SQLite/WAL task/event/media repositories
+internal/scheduler/       in-memory account index, class limits and lease scheduling
+web/                     React + TypeScript admin console
+browser-extension/       Chrome / Edge MV3 cookie export extension
+deploy/                  Docker secrets, systemd, Nginx templates
+docs/screenshots/        README screenshots
 ```
 
-## 🛡️ 安全与合规
+## 🛡️ Security and compliance
 
-- 只导自己的账号。不要批量注册、转卖额度，也别拿它绕上游限制。
-- 管理员密码、API Key、`MUSE2API_CREDENTIAL_KEY` 分开备份。加密 Key 丢了，旧账号 Cookie 就回不来了。
-- 生产环境上 HTTPS。服务不启动浏览器，也没有 CDP 端口需要暴露。
-- `data/` 里有账号密文、SQLite 数据库和媒体，别提交到 Git，也别扔进公开备份。
-- 参考图的本地文件和私网开关默认关闭；只有在确认调用方可信时才打开。
+- Only import your own accounts. Do not mass-register, resell quota, or use it to evade upstream limits.
+- Back up the admin password, the API key and `MUSE2API_CREDENTIAL_KEY` separately. Lose the credential key and old account cookies cannot be recovered.
+- Use HTTPS in production. The service starts no browser and has no CDP port to expose.
+- `data/` holds encrypted account data, the SQLite database and media — do not commit it, do not put it in a public backup.
+- The local-file and private-network switches for reference images are off by default; only enable them when callers are trusted.
+
+## 🧪 Fork-specific additions (this fork)
+
+This fork (`gfazhqi/muse2api`, used for running a pool of farmed accounts) adds a few knobs, all **opt-in** so the default behaviour stays identical to upstream:
+
+| Variable | Default | What it does |
+|---|---|---|
+| `MUSE2API_MEDIA_RETENTION_HOURS` | `0` (off) | Delete media files older than this many hours; `0` disables |
+| `MUSE2API_MEDIA_DIR_MAX_BYTES` | `0` (off) | Byte budget for `data/media`; files are pruned oldest-first until it fits; `0` disables |
+| `MUSE2API_TASK_RETENTION_HOURS` | `0` (off) | Prune finished tasks (`succeeded`/`failed`/`cancelled`) older than this; live rows are kept; `0` disables |
+| `MUSE2API_JANITOR_INTERVAL_MINUTES` | `30` | How often the janitor pass runs (only when at least one retention/budget is set) |
+| `MUSE2API_REQUIRE_VM_COOKIE` | `true` | Set to `0` to accept accounts that only have `hatch_sess` (no `hatch_vml` yet). Useful for freshly registered accounts where `hatch_vml` only appears once upstream assigns a VM |
+
+Notes on the janitor:
+
+- It only ever deletes files whose extension is `.png`, `.jpg`, `.jpeg`, `.webp` or `.mp4`; anything else in `data/media` (notes, `.gitkeep`, operator files) is left alone.
+- If the media index cannot be read the pass fails closed and skips, so a broken index never turns into a mass delete.
+- Orphan sweep has a 24h grace period and a 2 minute startup delay.
+- Order of a pass: age retention wins over byte budget; orphans next; then byte budget; then rows whose file vanished; then old tasks.
+
+Import behaviour added on top:
+
+- `POST /admin/accounts` accepts `"skip_existing": true`, which skips accounts already in the pool by cookie identity (`hatch_sess` + `hatch_vml` when both are required). With it the call is idempotent: repeated imports of the same JSONL add nothing, and a call where every entry was skipped returns HTTP 200 with `{"count":0,"skipped":[...],"warning":"..."}`. Without the field the endpoint keeps upstream's behaviour (always adds, always 201).
+- `scripts/import_farm.py` reads a farm JSONL, logs in to the admin API with credentials from `.env`, and posts each usable jar with `skip_existing: true`. Flags: `--jsonl` (default `/home/ubuntu/work/muse-farm/accounts.jsonl`), `--base` (default `http://127.0.0.1:18610`), `--dry-run`, `--label-prefix`.
+- On start the store recomputes the `essential_ok` column for every account (`Store.RefreshEssentials`), so flipping `MUSE2API_REQUIRE_VM_COOKIE` takes effect on the next restart without re-importing credentials.
 
 ## License
 

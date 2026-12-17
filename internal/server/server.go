@@ -47,6 +47,7 @@ type Server struct {
 	apiKey       string
 	autoCheck    *autoChecker
 	keepalive    *keepaliver
+	janitor      *mediaJanitor
 	checkLocks   *keyedGate
 }
 
@@ -72,6 +73,9 @@ func New(cfg config.Config, store *storage.Store, driver protocol.Driver, log *s
 	s.keepalive = newKeepaliver()
 	s.keepalive.wg.Add(1)
 	go s.keepaliveWorker()
+	s.janitor = newMediaJanitor()
+	s.janitor.wg.Add(1)
+	go s.janitorWorker()
 	return s
 }
 
@@ -108,6 +112,19 @@ func (s *Server) Close() {
 		case <-done:
 		case <-time.After(10 * time.Second):
 			s.log.Warn("账号保活退出超时")
+		}
+	}
+	if s.janitor != nil {
+		s.janitor.cancel()
+		done := make(chan struct{})
+		go func() {
+			s.janitor.wg.Wait()
+			close(done)
+		}()
+		select {
+		case <-done:
+		case <-time.After(10 * time.Second):
+			s.log.Warn("媒体清理退出超时")
 		}
 	}
 	driverDone := make(chan struct{})

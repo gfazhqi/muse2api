@@ -39,6 +39,7 @@ func main() {
 		CredentialKey:       cfg.CredentialKey,
 		AllowInsecure:       cfg.AllowInsecureCredentials,
 		KeepLegacyPlaintext: cfg.KeepLegacyPlaintext,
+		SessOnlyCookies:     !cfg.RequireVMCookie,
 	})
 	if err != nil {
 		logger.Error("存储初始化失败", "error", err)

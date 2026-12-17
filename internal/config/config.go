@@ -43,10 +43,18 @@ type Config struct {
 	SessionTTL               time.Duration
 	KeepaliveInterval        time.Duration
 	KeepaliveSkipDisabled    bool
-	TrustProxy               bool
-	PublicMedia              bool
-	LogLevel                 string
-	ProxyURL                 string
+	MediaRetention           time.Duration
+	MediaDirMaxBytes         int64
+	TaskRetention            time.Duration
+	JanitorInterval          time.Duration
+	// RequireVMCookie keeps the upstream rule that an account must carry both
+	// hatch_sess and hatch_vml. Set MUSE2API_REQUIRE_VM_COOKIE=0 to accept
+	// freshly registered accounts that only have hatch_sess.
+	RequireVMCookie bool
+	TrustProxy      bool
+	PublicMedia     bool
+	LogLevel        string
+	ProxyURL        string
 }
 
 func Load(homeOverride string) (Config, error) {
@@ -99,6 +107,7 @@ func Load(homeOverride string) (Config, error) {
 		CredentialKey:            key,
 		AllowInsecureCredentials: boolEnv("MUSE2API_ALLOW_INSECURE_CREDENTIALS"),
 		KeepLegacyPlaintext:      boolEnv("MUSE2API_KEEP_LEGACY_PLAINTEXT"),
+		RequireVMCookie:          boolEnvDefault("MUSE2API_REQUIRE_VM_COOKIE", true),
 		RefImageLocalFiles:       boolEnv("MUSE2API_REF_IMAGE_LOCAL_FILES"),
 		RefImagePrivateFetch:     boolEnv("MUSE2API_REF_IMAGE_PRIVATE_FETCH"),
 		AdminUsername:            strings.TrimSpace(env("MUSE2API_ADMIN_USERNAME", "admin")),
@@ -158,6 +167,25 @@ func Load(homeOverride string) (Config, error) {
 	if c.MaxMediaBytes, err = int64Env("MUSE2API_MAX_MEDIA_BYTES", 512<<20, 1024, 20<<30); err != nil {
 		return Config{}, err
 	}
+	// 媒体/任务清理：全部默认关闭，未配置的部署行为与上游完全一致。
+	mediaRetentionHours, err := intEnv("MUSE2API_MEDIA_RETENTION_HOURS", 0, 0, 24*365)
+	if err != nil {
+		return Config{}, err
+	}
+	c.MediaRetention = time.Duration(mediaRetentionHours) * time.Hour
+	if c.MediaDirMaxBytes, err = int64Env("MUSE2API_MEDIA_DIR_MAX_BYTES", 0, 0, 1<<40); err != nil {
+		return Config{}, err
+	}
+	taskRetentionHours, err := intEnv("MUSE2API_TASK_RETENTION_HOURS", 0, 0, 24*365)
+	if err != nil {
+		return Config{}, err
+	}
+	c.TaskRetention = time.Duration(taskRetentionHours) * time.Hour
+	janitorMinutes, err := intEnv("MUSE2API_JANITOR_INTERVAL_MINUTES", 30, 1, 1440)
+	if err != nil {
+		return Config{}, err
+	}
+	c.JanitorInterval = time.Duration(janitorMinutes) * time.Minute
 	if c.PublicBase != "" {
 		if _, err = safeHTTPURL(c.PublicBase); err != nil {
 			return Config{}, fmt.Errorf("MUSE2API_PUBLIC_BASE: %w", err)

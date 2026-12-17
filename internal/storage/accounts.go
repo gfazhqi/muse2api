@@ -51,7 +51,7 @@ last_error, note, max_concurrency, failure_count, cooldown_until, credentials_ve
 	if err := s.loadCredentials(&a); err != nil {
 		return model.Account{}, err
 	}
-	normalizeAccount(&a)
+	s.normalizeAccount(&a)
 	return a, nil
 }
 
@@ -64,7 +64,7 @@ func (s *Store) AddAccount(label string, cookies map[string]string, expires map[
 	if a.Label == "" {
 		a.Label = a.ID
 	}
-	normalizeAccount(&a)
+	s.normalizeAccount(&a)
 	tx, err := s.db.Begin()
 	if err != nil {
 		return model.Account{}, err
@@ -88,7 +88,7 @@ func (s *Store) UpdateAccount(id string, mutate func(*model.Account) error) (mod
 	if err := mutate(&a); err != nil {
 		return model.Account{}, err
 	}
-	normalizeAccount(&a)
+	s.normalizeAccount(&a)
 	tx, err := s.db.Begin()
 	if err != nil {
 		return model.Account{}, err
@@ -288,9 +288,14 @@ func boolInt(v bool) int {
 // tasks
 // ---------------------------------------------------------------------------
 
-func normalizeAccount(a *model.Account) {
+func (s *Store) normalizeAccount(a *model.Account) {
 	a.CookieCount = len(a.Cookies)
 	a.EssentialOK = a.Cookies["hatch_sess"] != "" && a.Cookies["hatch_vml"] != ""
+	if s.sessOnly {
+		// Freshly farmed accounts only carry hatch_sess; /api/hatch/session
+		// assigns the VM and its lease cookie on the first turn.
+		a.EssentialOK = a.Cookies["hatch_sess"] != ""
+	}
 	if a.MaxConcurrency <= 0 {
 		a.MaxConcurrency = 1
 	}
@@ -342,4 +347,25 @@ func cloneAccount(a model.Account) model.Account {
 		a.OK = &value
 	}
 	return a
+}
+
+// RefreshEssentials recomputes the essential_ok column for every account. The
+// rule depends on the deployment's cookie policy, so switching that policy
+// (for example accepting hatch_sess-only farm accounts) takes effect on the
+// next start without re-importing a single credential.
+func (s *Store) RefreshEssentials() int {
+	updated := 0
+	for _, listed := range s.ListAccounts() {
+		full, err := s.GetAccount(listed.ID)
+		if err != nil {
+			continue
+		}
+		if full.EssentialOK == listed.EssentialOK {
+			continue
+		}
+		if _, err := s.UpdateAccount(listed.ID, func(*model.Account) error { return nil }); err == nil {
+			updated++
+		}
+	}
+	return updated
 }

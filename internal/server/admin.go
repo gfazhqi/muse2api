@@ -57,12 +57,22 @@ func (s *Server) listAccounts(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, map[string]any{"accounts": s.store.ListAccounts(), "stats": s.store.AccountStats()})
 }
 
+// essentialCookieNames are the cookies that make an account usable. The same
+// list doubles as the identity fingerprint, so a re-import of an account that
+// is already in the pool is detected instead of inserted twice.
+var essentialCookieNames = []string{"hatch_sess", "hatch_vml"}
+
 type accountInput struct {
 	Label        string            `json:"label"`
 	Cookies      map[string]string `json:"cookies"`
 	CookieHeader string            `json:"cookie_header"`
 	Batch        string            `json:"batch"`
 	Expires      map[string]int64  `json:"expires"`
+	// SkipExisting makes the import idempotent: a cookie jar whose essential
+	// cookies already belong to a pooled account is reported instead of
+	// inserted as a duplicate. Off by default so the upstream contract (every
+	// POST /admin/accounts adds an account) is unchanged.
+	SkipExisting bool `json:"skip_existing"`
 }
 
 func (s *Server) addAccounts(w http.ResponseWriter, r *http.Request) {
@@ -104,19 +114,43 @@ func (s *Server) addAccounts(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	added := []model.Account{}
+	skipped := []map[string]string{}
 	missing := map[string]bool{}
+	// Both the farm JSONL and the browser extension happily hand over the same
+	// cookie jar twice; with skip_existing an import never grows the pool with
+	// duplicates.
+	seen := map[string]string{}
+	if in.SkipExisting {
+		seen = s.store.AccountIdentities(essentialCookieNames)
+	}
 	for _, e := range entries {
+		key := ""
+		if in.SkipExisting {
+			key = storage.IdentityKey(e.cookies, essentialCookieNames)
+			if id, ok := seen[key]; key != "" && ok {
+				skipped = append(skipped, map[string]string{"label": e.label, "id": id})
+				continue
+			}
+		}
 		a, err := s.store.AddAccount(e.label, e.cookies, e.expires)
 		if err != nil {
 			apierr.Write(w, r, err)
 			return
 		}
 		added = append(added, a)
-		for _, name := range []string{"hatch_sess", "hatch_vml"} {
+		if key != "" {
+			seen[key] = a.ID
+		}
+		for _, name := range essentialCookieNames {
 			if e.cookies[name] == "" {
 				missing[name] = true
 			}
 		}
+	}
+	if len(added) == 0 {
+		writeJSON(w, 200, map[string]any{"added": added, "count": 0, "skipped": skipped, "skipped_count": len(skipped),
+			"essential_missing": []string{}, "auto_check": false, "warning": "全部账号已在池中，未新增"})
+		return
 	}
 	for _, a := range added {
 		s.enqueueAutoCheck(a.ID)
@@ -127,7 +161,7 @@ func (s *Server) addAccounts(w http.ResponseWriter, r *http.Request) {
 		miss = append(miss, k)
 	}
 	sort.Strings(miss)
-	writeJSON(w, 201, map[string]any{"added": added, "count": len(added), "essential_missing": miss, "auto_check": len(added) > 0, "warning": map[bool]string{true: "部分必要 Cookie 缺失，该账号可能无法使用", false: ""}[len(miss) > 0]})
+	writeJSON(w, 201, map[string]any{"added": added, "count": len(added), "skipped": skipped, "skipped_count": len(skipped), "essential_missing": miss, "auto_check": len(added) > 0, "warning": map[bool]string{true: "部分必要 Cookie 缺失，该账号可能无法使用", false: ""}[len(miss) > 0]})
 }
 func parseCookies(text string) map[string]string {
 	out := map[string]string{}
@@ -690,7 +724,7 @@ func (s *Server) adminMetrics(w http.ResponseWriter, r *http.Request) {
 	})
 }
 func publicConfig(c config.Config) map[string]any {
-	return map[string]any{"host": c.Host, "port": c.Port, "public_base": c.PublicBase, "site": c.SiteURL, "concurrency": c.Concurrency, "queue_size": c.QueueSize, "image_timeout": int(c.ImageTimeout.Seconds()), "video_timeout": int(c.VideoTimeout.Seconds()), "chat_timeout": int(c.ChatTimeout.Seconds()), "media_dir": "data/media", "media_retention": "manual", "log_level": c.LogLevel, "credential_encryption": len(c.CredentialKey) == 32, "public_media": c.PublicMedia, "admin_username": c.AdminUsername, "session_ttl": int(c.SessionTTL.Seconds()), "trust_proxy": c.TrustProxy, "max_upload_bytes": c.MaxUploadBytes, "ref_image_local_files": c.RefImageLocalFiles, "ref_image_private_fetch": c.RefImagePrivateFetch}
+	return map[string]any{"host": c.Host, "port": c.Port, "public_base": c.PublicBase, "site": c.SiteURL, "concurrency": c.Concurrency, "queue_size": c.QueueSize, "image_timeout": int(c.ImageTimeout.Seconds()), "video_timeout": int(c.VideoTimeout.Seconds()), "chat_timeout": int(c.ChatTimeout.Seconds()), "media_dir": "data/media", "media_retention": retentionLabel(c), "media_dir_max_bytes": c.MediaDirMaxBytes, "task_retention": taskRetentionLabel(c), "janitor_interval_minutes": int(c.JanitorInterval.Minutes()), "require_vm_cookie": c.RequireVMCookie, "log_level": c.LogLevel, "credential_encryption": len(c.CredentialKey) == 32, "public_media": c.PublicMedia, "admin_username": c.AdminUsername, "session_ttl": int(c.SessionTTL.Seconds()), "trust_proxy": c.TrustProxy, "max_upload_bytes": c.MaxUploadBytes, "ref_image_local_files": c.RefImageLocalFiles, "ref_image_private_fetch": c.RefImagePrivateFetch}
 }
 func (s *Server) settings(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, map[string]any{"config": publicConfig(s.cfg), "version": "2.1.0", "restart_required_for": "MUSE2API_* 环境变量"})
@@ -849,3 +883,17 @@ func safeUpstreamError(err error) string {
 	return "上游检测失败，未改变会话状态"
 }
 func boolPtr(v bool) *bool { return &v }
+
+func retentionLabel(c config.Config) string {
+	if c.MediaRetention <= 0 {
+		return "manual"
+	}
+	return c.MediaRetention.String()
+}
+
+func taskRetentionLabel(c config.Config) string {
+	if c.TaskRetention <= 0 {
+		return "manual"
+	}
+	return c.TaskRetention.String()
+}

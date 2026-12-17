@@ -44,6 +44,11 @@ type Options struct {
 	CredentialKey       []byte
 	AllowInsecure       bool
 	KeepLegacyPlaintext bool
+	// SessOnlyCookies relaxes the account-completeness rule to hatch_sess
+	// alone. hatch_vml is a VM lease cookie that a freshly registered account
+	// does not have yet; bootstrap mints it on first use. Off by default so
+	// upstream deployments keep requiring both cookies.
+	SessOnlyCookies bool
 }
 
 // Store is a SQLite-backed repository. One connection is used intentionally:
@@ -57,6 +62,7 @@ type Store struct {
 	box        *sealBox
 	insecure   bool
 	keepLegacy bool
+	sessOnly   bool
 }
 
 func Open(dir string, key []byte, allowInsecure bool) (*Store, error) {
@@ -90,7 +96,7 @@ func OpenWithOptions(dir string, opts Options) (*Store, error) {
 	db.SetMaxOpenConns(1)
 	db.SetMaxIdleConns(1)
 	db.SetConnMaxLifetime(0)
-	s := &Store{dir: dir, db: db, box: box, insecure: opts.AllowInsecure, keepLegacy: opts.KeepLegacyPlaintext}
+	s := &Store{dir: dir, db: db, box: box, insecure: opts.AllowInsecure, keepLegacy: opts.KeepLegacyPlaintext, sessOnly: opts.SessOnlyCookies}
 	if err := s.configure(); err != nil {
 		_ = db.Close()
 		return nil, err
@@ -107,6 +113,9 @@ func OpenWithOptions(dir string, opts Options) (*Store, error) {
 		_ = db.Close()
 		return nil, err
 	}
+	// The completeness rule depends on this deployment's cookie policy, so a
+	// policy change must not require re-importing every credential.
+	s.RefreshEssentials()
 	// SQLite creates the database lazily during the first PRAGMA/schema write.
 	// Tighten it (and existing WAL sidecars) after the file exists.
 	_ = os.Chmod(dbPath, 0o600)
@@ -377,7 +386,7 @@ func (s *Store) importSecureAccounts(tx *sql.Tx, path string) error {
 		for _, a := range disk.Accounts {
 			c := credentials[a.ID]
 			a.Cookies, a.CookieExpiry = c.Cookies, c.CookieExpiry
-			normalizeAccount(&a)
+			s.normalizeAccount(&a)
 			if err := s.insertAccountTx(tx, a); err != nil {
 				return err
 			}
@@ -388,7 +397,7 @@ func (s *Store) importSecureAccounts(tx *sql.Tx, path string) error {
 		return errors.New("账号数据为开发用明文格式；请配置加密密钥")
 	}
 	for _, a := range disk.Accounts {
-		normalizeAccount(&a)
+		s.normalizeAccount(&a)
 		if err := s.insertAccountTx(tx, a); err != nil {
 			return err
 		}
@@ -415,7 +424,7 @@ func (s *Store) importLegacyAccounts(tx *sql.Tx, path string) (string, error) {
 		if a.ID == "" {
 			a.ID = randomID(6)
 		}
-		normalizeAccount(&a)
+		s.normalizeAccount(&a)
 		if err := s.insertAccountTx(tx, a); err != nil {
 			return "", err
 		}

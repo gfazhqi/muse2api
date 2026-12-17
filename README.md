@@ -18,6 +18,10 @@
 
 ---
 
+<p align="center">
+  <b>中文</b> · <a href="README.en.md">English</a>
+</p>
+
 > [!IMPORTANT]
 > 先把话说在前面：这是给**自己的 Muse 账号**用的自托管工具，不是 Muse 官方，也不是卖号、卖额度的项目。
 >
